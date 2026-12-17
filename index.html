@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0a7a42"><link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Penilaian Akidah Akhlak</title>
+<style>*{box-sizing:border-box}body{font-size:16px;max-width:520px;margin:0 auto;padding:12px;overflow-x:hidden;font-family:system-ui,Arial;background:#f3f4f6}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 2px 6px #ddd}
+h2{margin:0 0 8px;color:#0a7a42;font-size:22px}input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{width:100%;padding:13px;border:0;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
+.btn-hijau{background:#0a9d4e;color:#fff}.btn-biru{background:#1976d2;color:#fff}
+.tab{display:flex;gap:8px;margin-bottom:12px}.tab button{flex:1;padding:12px 4px;font-size:13px;background:#e5e7eb;color:#111}.tab button.aktif{background:#16a34a;color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee}.row b{flex:1}.row select{width:110px;margin:0;padding:10px}
+#btnInstall{display:none;background:#111;color:#fff;margin-bottom:12px}
+</style></head><body><div id="app"></div>
+<script>
+var API_URL="https://script.google.com/macros/s/AKfycbxQ9VSEc8sjcH5vOAyvYOYkDAiXJvFrJN2g5b83-vYgUhgM9NlsE04XBGKmvT4viIr_/exec";
+var KELAS=['10 AKL','10 TKJ','10 TKR','11 AKL','11 TKJ','11 TKR','12 AKL','12 TKJ','12 TKR'];
+var kelas='10 AKL', semester='Ganjil', pertemuan='1', tab='absen';
+var siswa=[];
+function api(a,o){ var q=new URLSearchParams({action:a,...o}); return fetch(API_URL+'?'+q.toString()).then(function(r){return r.json();}); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+var dp=null; window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;var b=document.getElementById('btnInstall'); if(b) b.style.display='block';});
+function installPWA(){ if(dp) dp.prompt(); else alert('Pencet titik tiga > Tambahkan ke Layar Utama'); }
+function selKelas(){ return '<label>Pilih Kelas</label><select id="kelas" onchange="gantiKelas(this.value)"><option value="'+kelas+'">'+kelas+'</option>'+KELAS.filter(function(k){return k!=kelas}).map(function(k){return '<option value="'+k+'">'+k+'</option>'}).join('')+'</select><label>Semester</label><select id="semester" onchange="semester=this.value;muat()"><option value="Ganjil" '+(semester=='Ganjil'?'selected':'')+'>Ganjil</option><option value="Genap" '+(semester=='Genap'?'selected':'')+'>Genap</option></select>'; }
+function gantiKelas(v){ kelas=v; muat(); }
+function render(){ document.getElementById('app').innerHTML='<button id="btnInstall" onclick="installPWA()">⬇️ INSTAL APLIKASI - Penilaian</button><div class="card"><h2>Penilaian Akidah Akhlak</h2><p>9 Kelas - 10, 11, 12 - AKL / TKJ / TKR</p><div class="tab"><button class="'+(tab=='absen'?'aktif':'')+'" onclick="tab=\'absen\';muat()">📋 ABSENSI</button><button class="'+(tab=='nilai'?'aktif':'')+'" onclick="tab=\'nilai\';muat()">📝 NILAI</button><button class="'+(tab=='rekap'?'aktif':'')+'" onclick="tab=\'rekap\';muat()">📊 REKAP</button></div>'+selKelas()+'<div id="isi">Memuat...</div></div>'; if(dp) document.getElementById('btnInstall').style.display='block'; }
+function muat(){ render(); if(tab=='absen') tampilAbsen(); if(tab=='nilai') tampilNilai(); if(tab=='rekap') tampilRekap(); }
+function tampilAbsen(){
+  document.getElementById('isi').innerHTML='<label>Pertemuan Ke-</label><select id="pertemuan" onchange="pertemuan=this.value"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select><div style="background:#ecfdf5;border:1px solid #a7f3d0;padding:10px;border-radius:8px;margin:8px 0;font-size:14px">Semua sudah <b>HADIR</b> otomatis. Bapak tinggal ganti yang tidak hadir saja.</div><div id="list">Memuat siswa...</div><label style="margin-top:12px;display:block">+ Tambah Nama Baru (kalau belum ada)</label><input id="namaBaru" placeholder="Contoh: Ahmad Fauzi"><button class="btn-biru" onclick="tambahSiswa()">+ Tambah & Simpan Nama</button><br><br><button class="btn-hijau" onclick="simpanAbsen()">💾 SIMPAN SEMUA ABSENSI</button>';
+  document.getElementById('pertemuan').value=pertemuan;
+  api('getSiswa',{kelas:kelas}).then(function(r){ siswa=r.data||[]; var h=''; if(!siswa.length) h='<p>Belum ada siswa di kelas ini. Tambah di bawah.</p>'; siswa.forEach(function(s,i){ h+='<div class="row"><b>'+(i+1)+'. '+s.nama+'</b><select id="st'+i+'"><option value="HADIR">HADIR</option><option value="IZIN">IZIN</option><option value="SAKIT">SAKIT</option><option value="ALPA">ALPA</option></select></div>'; }); document.getElementById('list').innerHTML=h; });
+}
+function tambahSiswa(){ var n=document.getElementById('namaBaru').value.trim(); if(!n) return alert('Isi nama dulu'); api('tambahSiswa',{nama:n,kelas:kelas}).then(function(r){ alert(r.pesan); muat(); }); }
+function simpanAbsen(){ var data=[]; siswa.forEach(function(s,i){ var v=document.getElementById('st'+i).value; data.push({nama:s.nama,status:v}); }); if(!data.length) return alert('Tidak ada siswa'); var tgl=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric'}); api('simpanAbsensi',{kelas:kelas,pertemuan:pertemuan,semester:semester,tanggal:tgl,data:JSON.stringify(data)}).then(function(r){ alert(r.pesan); }); }
+function tampilNilai(){
+  document.getElementById('isi').innerHTML='<label>Jenis Nilai</label><select id="jenis"><option value="TUGAS">TUGAS</option><option value="ULANGAN">ULANGAN HARIAN</option></select><label>Ke-</label><select id="ke"><option value="1">Ke-1 - Tengah Semester</option><option value="2">Ke-2 - Akhir Semester</option></select><div id="listNilai">Memuat...</div>';
+  api('getSiswa',{kelas:kelas}).then(function(r){ siswa=r.data||[]; var h=''; siswa.forEach(function(s,i){ h+='<div class="row"><b>'+(i+1)+'. '+s.nama+'</b><input id="nl'+i+'" type="number" min="0" max="100" placeholder="0-100" style="width:110px;margin:0"></div>'; }); h+='<br><button class="btn-hijau" onclick="simpanNilai()">💾 SIMPAN NILAI</button>'; document.getElementById('listNilai').innerHTML=h; });
+}
+function simpanNilai(){ var jenis=document.getElementById('jenis').value; var ke=document.getElementById('ke').value; var janji=[]; siswa.forEach(function(s,i){ var v=document.getElementById('nl'+i).value; if(v!=='' && v!==null){ janji.push(api('simpanNilai',{jenis:jenis,nama:s.nama,kelas:kelas,semester:semester,ke:ke,nilai:v,ket:''})); } }); if(!janji.length) return alert('Isi nilainya dulu'); Promise.all(janji).then(function(){ alert('Nilai '+jenis+' Ke-'+ke+' tersimpan'); muat(); }); }
+function tampilRekap(){
+  document.getElementById('isi').innerHTML='Memuat rekap...<p style="font-size:13px;color:#555">Rumus: Nilai Absensi = 99 - (Alpa x 3) - (Izin x 1) - (Sakit x 1), min 75. Nilai Akhir = Tugas 30% + Ulangan 40% + Absensi 30%.</p>';
+  api('rekap',{kelas:kelas,semester:semester}).then(function(r){ var list=r.data||[]; if(!list.length){ document.getElementById('isi').innerHTML='<p>Belum ada siswa.</p>'; return; } var h=''; list.forEach(function(x){ h+='<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:10px 0"><b>'+x.nama+'</b> - '+x.kelas+'<div style="font-size:14px;margin-top:6px">Hadir: '+x.hadir+'/'+x.total+' | Izin: '+x.izin+' | Sakit: '+x.sakit+' | Alpa: '+x.alpa+'<br>Tugas: '+x.avgTugas+' ('+x.jmlTugas+'x) | Ulangan: '+x.avgUlangan+' ('+x.jmlUlangan+'x)<br><b>Nilai Absensi: '+x.nilaiAbsensi+'</b> | <b>Nilai Akhir: '+x.nilaiAkhir+'</b></div></div>'; }); document.getElementById('isi').innerHTML=h; });
+}
+muat();
+</script></body></html>
